@@ -30,3 +30,5 @@ WMS.session.sql
 *.env
 
 *.apk
+
+data/

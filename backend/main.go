@@ -18,13 +18,14 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/joho/godotenv"
 	echojwt "github.com/labstack/echo-jwt/v5"
+	echoprometheus "github.com/labstack/echo-prometheus"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
 
 func main() {
-	//var tlscrt []byte
-	//var tlskey []byte
+	var tlscrt []byte
+	var tlskey []byte
 	err := godotenv.Load()
 	if err != nil {
 		fmt.Println("Error loading .env file")
@@ -42,29 +43,28 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	/*
-		tlscrt, err = os.ReadFile(os.Getenv("TLSCRT"))
+
+	tlscrt, err = os.ReadFile(os.Getenv("TLSCRT"))
+	if err != nil {
+		tlscrt, err = os.ReadFile("../cert.pem")
 		if err != nil {
-			tlscrt, err = os.ReadFile("../cert.pem")
-			if err != nil {
-				fmt.Println("Failed to open TLS Certificate")
-				os.Exit(1)
-			}
+			fmt.Println("Failed to open TLS Certificate")
+			os.Exit(1)
 		}
-		tlskey, err = os.ReadFile(os.Getenv("TLSKEY"))
+	}
+	tlskey, err = os.ReadFile(os.Getenv("TLSKEY"))
+	if err != nil {
+		tlskey, err = os.ReadFile("../key.pem")
 		if err != nil {
-			tlskey, err = os.ReadFile("../key.pem")
-			if err != nil {
-				fmt.Println("Failed to open TLS Key")
-				os.Exit(1)
-			}
+			fmt.Println("Failed to open TLS Key")
+			os.Exit(1)
 		}
-	*/
+	}
 
 	e := echo.New()
 	e.Logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	//e.Pre(middleware.HTTPSRedirect())
+	e.Pre(middleware.HTTPSRedirect())
 
 	jwtConfig := echojwt.WithConfig(echojwt.Config{
 		NewClaimsFunc: func(c *echo.Context) jwt.Claims {
@@ -82,12 +82,22 @@ func main() {
 			echo.HeaderAccept,
 			echo.HeaderAuthorization,
 			echo.HeaderXRequestedWith,
-			//echo.HeaderAccessControlAllowHeaders,
-			//echo.HeaderAccessControlAllowOrigin,
+			echo.HeaderAccessControlAllowHeaders,
+			echo.HeaderAccessControlAllowOrigin,
 		},
 		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
 		AllowCredentials: true,
 	}))
+
+	go func() {
+		metrics := echo.New()
+		metrics.GET("/metrics", echoprometheus.NewHandler())
+		if err := metrics.Start(":8081"); err != nil {
+			e.Logger.Error("failed to start metrics server", "error", err)
+		}
+	}()
+
+	//e.Use(echoprometheus.NewMiddleware("wms"))
 	e.Use(middleware.RateLimiter(middleware.NewRateLimiterMemoryStore(20.0)))
 	e.Use(middleware.Recover())
 	e.Use(middleware.RequestLogger())
@@ -98,26 +108,27 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// NO TLS
-	sc := echo.StartConfig{
-		Address:         ":1323",
-		GracefulTimeout: 5 * time.Second,
-	}
-	if err := sc.Start(ctx, e); err != nil {
-		e.Logger.Error("failed to start server", "error", err)
+	sc := echo.StartConfig{Address: ":1323", GracefulTimeout: 5 * time.Second}
+	if err := sc.StartTLS(
+		ctx,
+		e,
+		tlscrt,
+		tlskey,
+	); err != nil {
+		e.Logger.Error("failed to start https server", "error", err)
 	}
 }
 
+// SELF-SIGNED TLS CREDENTIALS
+
 /*
-		// SELF-SIGNED TLS CREDENTIALS
-		sc := echo.StartConfig{Address: ":1323", GracefulTimeout: 5 * time.Second}
-		if err := sc.StartTLS(
-			ctx,
-			e,
-			tlscrt,
-			tlskey,
-		); err != nil {
-			e.Logger.Error("failed to start https server", "error", err)
+		// NO TLS
+		sc := echo.StartConfig{
+			Address:         ":1323",
+			GracefulTimeout: 5 * time.Second,
+		}
+		if err := sc.Start(ctx, e); err != nil {
+			e.Logger.Error("failed to start server", "error", err)
 		}
 
 /*

@@ -21,5 +21,6 @@ RUN update-ca-certificates
 COPY --from=builder /app/server ./
 
 EXPOSE 1323
+EXPOSE 8081
 
 CMD [ "./server" ]

@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	ctrl "github.com/KNG-Hollow/WMS/backend/controllers"
+	echoprometheus "github.com/labstack/echo-prometheus"
 	"github.com/labstack/echo/v5"
 )
 
@@ -23,6 +24,7 @@ func InitRouter(e *echo.Echo, jwtConfig echo.MiddlewareFunc) {
 	e.GET("/health", func(c *echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "healthy"})
 	})
+	e.GET("/metrics", echoprometheus.NewHandler())
 	e.POST("/login", ctrl.AuthorizeLogin)
 	e.POST("/logout", ctrl.LogoutActive)
 	e.POST("/refresh", ctrl.RefreshJWT)

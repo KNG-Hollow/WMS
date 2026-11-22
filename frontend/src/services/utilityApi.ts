@@ -122,7 +122,7 @@ export async function AuthorizeUser(
     if (!cookies) {
       throw "Cookies not in header";
     }
-    let refreshToken = cookies[0];
+    const refreshToken = cookies[0];
     if (!refreshToken) {
       throw "Token does not exist";
     }
@@ -153,7 +153,7 @@ export async function AuthorizeUser(
 }
 // TODO Test
 export async function RefreshJWT(id: number): Promise<[boolean, string]> {
-  let tokenStr = Cookies.get("jwt");
+  const tokenStr = Cookies.get("jwt");
   if (!tokenStr) {
     throw "Token does not exist";
   }

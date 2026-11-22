@@ -29,3 +29,5 @@ WMS.session.sql
 **.key
 **.crt
 **.pem
+
+data/

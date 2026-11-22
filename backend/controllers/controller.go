@@ -43,6 +43,7 @@ func AuthorizeLogin(c *echo.Context) error {
 	cookie.Expires = time.Now().Add(24 * time.Hour)
 	//cookie.HttpOnly = true
 	cookie.SameSite = http.SameSiteNoneMode
+	cookie.Secure = true
 	c.SetCookie(cookie)
 	// TODO test
 	dto := models.AccountDTO{ID: acc.ID, Username: acc.Username, Password: acc.Password, Role: acc.Role, JWT: token}

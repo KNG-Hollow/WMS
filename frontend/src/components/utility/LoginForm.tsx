@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0
 
 import { useAppDispatch } from "@/app/hooks";
-import type { JwtObject } from "@/app/models";
 import {
   activateUser,
   insertID,
@@ -21,11 +20,8 @@ export default function LoginForm() {
   const [passwordIn, setPasswordValue] = useState<string>("");
   const navigate = useNavigate();
 
-  let exists: boolean;
-  let token: string;
-  let payload: JwtObject;
-
   const handleLogin = async () => {
+    let exists: boolean;
     if (usernameIn.trim().length === 0 || passwordIn.trim().length === 0) {
       console.error("fields in the login form cannot be empty");
       alert("Try Again: Please fill in both username and password to login.");
@@ -33,16 +29,20 @@ export default function LoginForm() {
     }
     console.log("Attempting to login as: ", usernameIn);
     try {
-      [exists, token, payload] = await AuthorizeUser(usernameIn, passwordIn);
-      console.log("Exists:", exists, "Token Payload:", payload);
+      const [ifExists, token, payload] = await AuthorizeUser(
+        usernameIn,
+        passwordIn,
+      );
+      console.log("Exists:", ifExists, "Token Payload:", payload);
 
-      if (!exists || token.length < 1 || payload === null) {
+      if (!ifExists || token.length < 1 || payload === null) {
         alert("Account not found in database...");
         throw new Error("Account not found in database!");
       }
       if (!payload.username || !payload.role) {
         throw "Token payload does not contain user data";
       }
+      exists = ifExists;
       dispatch(insertJWT(token));
       dispatch(insertID(payload.id));
       dispatch(insertUsername(payload.username));
